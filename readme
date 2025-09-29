@@ -1,0 +1,58 @@
+# 🏋️‍♂️ Gym Management System  
+
+A complete **Gym Management System** built with **HTML, CSS, JavaScript, and Firebase**.  
+This system provides **role-based dashboards** for **Admins, Members, and Users** with authentication and Firestore database integration.  
+
+---
+
+## ✨ Features  
+
+### 🔑 Authentication (Firebase Auth)  
+- Login with **Email & Password**  
+- Role-based redirects:  
+  - **Admin** → `admin.html`  
+  - **Member** → `member.html`  
+  - **User** → `user.html`  
+
+### 👨‍💼 Admin Dashboard (`admin.html`)  
+- Add new members (with name, email, password, package).  
+- Store member details in Firebase Firestore.  
+- Manage members (view & delete).  
+- Create and export **bills (CSV)**.  
+- Send notifications (general or monthly).  
+- Manage supplement store (add/view).  
+- Manage diet plans (add/view).  
+
+### 👤 Member Dashboard (`member.html`)  
+- View personal profile (name, email, package).  
+- View all assigned bills.  
+- Receive notifications from the admin.  
+
+### 👥 User Dashboard (`user.html`)  
+- View their profile (name & email).  
+- Search for members by **name or email**.  
+
+---
+
+## 🛠️ Tech Stack  
+
+- **Frontend** → HTML, CSS, Vanilla JS  
+- **Backend** → Firebase Authentication, Firebase Firestore  
+- **Database** → Cloud Firestore  
+- **Hosting** → Firebase Hosting / GitHub Pages / Netlify  
+
+---
+
+## 📂 Project Structure  
+
+📂 gym-management-system
+┣ 📂 js
+┃ ┣ firebase-config.js # Firebase setup (optional)
+┃ ┣ auth.js # Login & auth helper
+┃ ┣bills.js
+┣ admin.html # Admin dashboard
+┣ member.html # Member dashboard
+┣ user.html # User dashboard
+┣ login.html # Login page
+┣ index.html # Landing page
+┗ README.md # Documentation

@@ -1,0 +1,329 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Admin Dashboard</h1>
+    <div>
+      <button id="logoutBtn" class="btn ghost">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Members Section -->
+    <section class="card">
+  <h2>Add Member</h2>
+  <form id="memberForm">
+    <input id="m_name" placeholder="Full name" required />
+    <input id="m_email" placeholder="Email" type="email" required />
+    <input id="m_password" type="password" placeholder="Password" required />
+    <select id="m_package">
+      <option value="monthly">Monthly - $30</option>
+      <option value="quarterly">Quarterly - $80</option>
+      <option value="yearly">Yearly - $300</option>
+    </select>
+    <button class="btn" type="submit">Add Member</button>
+  </form>
+
+  <h3>Members</h3>
+  <div id="membersList"></div>
+</section>
+
+
+    <!-- Bills Section -->
+    <section class="card">
+      <h2>Bills</h2>
+      <form id="billForm">
+        <select id="bill_member"></select>
+        <input id="bill_amount" type="number" placeholder="Amount" required />
+        <button class="btn" type="submit">Create Bill</button>
+      </form>
+      <div id="billsList"></div>
+      <button id="exportCSV" class="btn ghost">Export Bills CSV</button>
+    </section>
+
+    <!-- Notifications -->
+    <section class="card">
+      <h2>Notifications</h2>
+      <form id="notifyForm">
+        <textarea id="notify_msg" placeholder="Message to members" required></textarea>
+        <label><input id="notify_monthly" type="checkbox" /> Monthly Notification</label>
+        <button class="btn" type="submit">Send Notification</button>
+      </form>
+      <div id="notificationStatus"></div>
+    </section>
+
+    <!-- Supplement Store -->
+    <section class="card">
+      <h2>Supplement Store</h2>
+      <form id="supplementForm">
+        <input id="supp_name" placeholder="Name" required />
+        <input id="supp_price" type="number" placeholder="Price" required />
+        <button class="btn" type="submit">Add Supplement</button>
+      </form>
+      <div id="supplementsList"></div>
+    </section>
+
+    <!-- Diet Plans -->
+    <section class="card">
+      <h2>Diet Plans</h2>
+      <form id="dietForm">
+        <input id="diet_name" placeholder="Diet Name" required />
+        <textarea id="diet_desc" placeholder="Description" required></textarea>
+        <button class="btn" type="submit">Add Diet</button>
+      </form>
+      <div id="dietsList"></div>
+    </section>
+    
+  </main>
+ 
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+    import { getAuth, signOut,createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      getDocs,
+      deleteDoc,
+      doc,setDoc
+    } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+
+    
+
+const firebaseConfig = {
+      apiKey: "AIzaSyDFmNXtvDa3OGMVVHYj30PDIxBWgQWs6IQ",
+      authDomain: "gym-management-system-7d1d9.firebaseapp.com",
+      projectId: "gym-management-system-7d1d9",
+      storageBucket: "gym-management-system-7d1d9.appspot.com",
+      messagingSenderId: "843100718045",
+      appId: "1:843100718045:web:32232c78cc9dfbb07cec34",
+      measurementId: "G-CVBBX1DHZY"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "login.html";
+    });
+
+    /* ===============================
+       Manage Members
+    ================================ */
+    const memberForm = document.getElementById("memberForm");
+    const membersList = document.getElementById("membersList");
+    const billMemberSelect = document.getElementById("bill_member");
+
+  
+memberForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const name = document.getElementById("m_name").value;
+    const email = document.getElementById("m_email").value;
+    const password = document.getElementById("m_password").value;
+    const packageType = document.getElementById("m_package").value;
+
+    try {
+       
+        const userCred = await createUserWithEmailAndPassword(auth, email, password);
+        const uid = userCred.user.uid;
+
+        
+        await setDoc(doc(db, "members", uid), {
+            name,
+            email,
+            package: packageType,
+            role: "member"
+        });
+
+        alert(`✅ Member added successfully!\nEmail: ${email}`);
+        memberForm.reset();
+        loadMembers(); 
+    } catch (err) {
+        console.error("Error adding member:", err);
+        alert("❌ Failed to add member: " + err.message);
+    }
+});
+
+
+    async function loadMembers() {
+      membersList.innerHTML = "";
+      billMemberSelect.innerHTML = "";
+      const qSnap = await getDocs(collection(db, "members"));
+      qSnap.forEach((d) => {
+        const m = d.data();
+        const div = document.createElement("div");
+        div.innerHTML = `${m.name} (${m.email}) - ${m.package} 
+          <button onclick="deleteMember('${d.id}')">❌</button>`;
+        membersList.appendChild(div);
+
+        const opt = document.createElement("option");
+        opt.value = m.email;
+        opt.textContent = m.name;
+        billMemberSelect.appendChild(opt);
+      });
+    }
+
+    window.deleteMember = async (id) => {
+      await deleteDoc(doc(db, "members", id));
+      loadMembers();
+    };
+    loadMembers();
+
+
+
+
+    try {
+        
+        const userCred = await createUserWithEmailAndPassword(auth, email, password);
+        const uid = userCred.user.uid;
+
+        await setDoc(doc(db, "members", uid), {
+            name,
+            email,
+            package: packageType,
+            role: "member"
+        });
+
+        alert(`✅ Member added successfully!\nEmail: ${email}\nPassword: ${password}`);
+        memberForm.reset();
+        await loadMembers(membersList);
+    } catch (err) {
+        console.error("Error adding member:", err);
+        alert("❌ Failed to add member. " + err.message);
+    }
+  
+
+
+
+    /* ===============================
+       Bills
+    ================================ */
+    const billForm = document.getElementById("billForm");
+    const billsList = document.getElementById("billsList");
+    billForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const memberEmail = billMemberSelect.value;
+      const amount = document.getElementById("bill_amount").value;
+      const date = new Date().toISOString().split("T")[0];
+      await addDoc(collection(db, "bills"), { memberEmail, amount, date });
+      alert("✅ Bill Created!");
+      billForm.reset();
+      loadBills();
+    });
+await addDoc(collection(db, "bills"), { 
+    memberEmail, 
+    amount, 
+    date 
+});
+
+    async function loadBills() {
+      billsList.innerHTML = "";
+      const qSnap = await getDocs(collection(db, "bills"));
+      qSnap.forEach((d) => {
+        const b = d.data();
+        const div = document.createElement("div");
+        div.innerText = `${b.memberEmail} - $${b.amount} - ${b.date}`;
+        billsList.appendChild(div);
+      });
+    }
+    loadBills();
+
+    document.getElementById("exportCSV").addEventListener("click", async () => {
+      const qSnap = await getDocs(collection(db, "bills"));
+      let csv = "Member,Amount,Date\n";
+      qSnap.forEach((d) => {
+        const b = d.data();
+        csv += `${b.memberEmail},${b.amount},${b.date}\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "bills.csv";
+      a.click();
+    });
+
+    /* ===============================
+       Notifications
+    ================================ */
+    const notifyForm = document.getElementById("notifyForm");
+    notifyForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("notify_msg").value;
+      const monthly = document.getElementById("notify_monthly").checked;
+      await addDoc(collection(db, "notifications"), {
+        msg,
+        monthly,
+        date: new Date().toISOString(),
+      });
+      document.getElementById("notificationStatus").innerText =
+        "✅ Notification Sent!";
+      notifyForm.reset();
+    });
+
+    /* ===============================
+       Supplement Store
+    ================================ */
+    const suppForm = document.getElementById("supplementForm");
+    const suppList = document.getElementById("supplementsList");
+
+    suppForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("supp_name").value;
+      const price = document.getElementById("supp_price").value;
+      await addDoc(collection(db, "supplements"), { name, price });
+      alert("✅ Supplement Added!");
+      suppForm.reset();
+      loadSupplements();
+    });
+
+    async function loadSupplements() {
+      suppList.innerHTML = "";
+      const qSnap = await getDocs(collection(db, "supplements"));
+      qSnap.forEach((d) => {
+        const s = d.data();
+        const div = document.createElement("div");
+        div.innerText = `${s.name} - $${s.price}`;
+        suppList.appendChild(div);
+      });
+    }
+    loadSupplements();
+
+    /* ===============================
+       Diet Plans
+    ================================ */
+    const dietForm = document.getElementById("dietForm");
+    const dietsList = document.getElementById("dietsList");
+
+    dietForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("diet_name").value;
+      const desc = document.getElementById("diet_desc").value;
+      await addDoc(collection(db, "diets"), { name, desc });
+      alert("✅ Diet Added!");
+      dietForm.reset();
+      loadDiets();
+    });
+
+    async function loadDiets() {
+      dietsList.innerHTML = "";
+      const qSnap = await getDocs(collection(db, "diets"));
+      qSnap.forEach((d) => {
+        const dt = d.data();
+        const div = document.createElement("div");
+        div.innerText = `${dt.name}: ${dt.desc}`;
+        dietsList.appendChild(div);
+      });
+    }
+    loadDiets();
+  </script>
+</body>
+</html>

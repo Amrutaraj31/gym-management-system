@@ -1,0 +1,200 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Member Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f9f9f9;
+    }
+    header {
+      background: #222;
+      color: #fff;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .container { padding: 1.5rem; }
+    .card {
+      background: #fff;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+    }
+    th { background: #f2f2f2; }
+    .btn {
+      padding: 8px 15px;
+      background: #007bff;
+      border: none;
+      color: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #0056b3; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Member Dashboard</h1>
+    <button id="logoutBtn" class="btn">Logout</button>
+  </header>
+
+  <main class="container">
+    <!-- ✅ Profile -->
+    <section class="card">
+      <h2>My Profile</h2>
+      <p><strong>Name:</strong> <span id="profileName"></span></p>
+      <p><strong>Email:</strong> <span id="profileEmail"></span></p>
+      <p><strong>Package:</strong> <span id="profilePackage"></span></p>
+    </section>
+
+    <!-- ✅ Bills -->
+    <section class="card">
+      <h2>My Bill Receipts</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Bill ID</th>
+            <th>Amount</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody id="billsTable"></tbody>
+      </table>
+    </section>
+
+    <!-- ✅ Notifications -->
+    <section class="card">
+      <h2>Notifications</h2>
+      <ul id="notificationsList"></ul>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDFmNXtvDa3OGMVVHYj30PDIxBWgQWs6IQ",
+      authDomain: "gym-management-system-7d1d9.firebaseapp.com",
+      projectId: "gym-management-system-7d1d9",
+      storageBucket: "gym-management-system-7d1d9.appspot.com",
+      messagingSenderId: "843100718045",
+      appId: "1:843100718045:web:32232c78cc9dfbb07cec34",
+      measurementId: "G-CVBBX1DHZY"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const billsTable = document.getElementById("billsTable");
+    const notificationsList = document.getElementById("notificationsList");
+
+    const profileName = document.getElementById("profileName");
+    const profileEmail = document.getElementById("profileEmail");
+    const profilePackage = document.getElementById("profilePackage");
+
+    let currentUser = null;
+
+    // ✅ Check logged-in user
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        console.log("Logged in as:", user.email);
+
+        // Load Profile
+        await loadProfile(user.uid);
+
+        // Load Bills + Notifications
+        await loadBills(user.email);
+        await loadNotifications();
+      } else {
+        window.location.href = "login.html";
+      }
+    });
+
+    // ✅ Load Profile from Firestore
+    async function loadProfile(uid) {
+      const ref = doc(db, "members", uid);
+      const snap = await getDoc(ref);
+
+      if (snap.exists()) {
+        const data = snap.data();
+        profileName.textContent = data.name || "N/A";
+        profileEmail.textContent = data.email || "N/A";
+        profilePackage.textContent = data.package || "N/A";
+      } else {
+        profileName.textContent = "Unknown";
+        profileEmail.textContent = currentUser.email;
+        profilePackage.textContent = "Not set";
+      }
+    }
+
+    // ✅ Load Bills
+    async function loadBills(memberEmail) {
+      billsTable.innerHTML = "";
+      const qSnap = await getDocs(collection(db, "bills"));
+      let hasBills = false;
+
+      qSnap.forEach((d) => {
+        const b = d.data();
+        if (b.memberEmail === memberEmail) {
+          hasBills = true;
+          const row = `
+            <tr>
+              <td>${d.id}</td>
+              <td>$${b.amount}</td>
+              <td>${b.date}</td>
+            </tr>`;
+          billsTable.innerHTML += row;
+        }
+      });
+
+      if (!hasBills) {
+        billsTable.innerHTML = `<tr><td colspan="3">No bills found.</td></tr>`;
+      }
+    }
+
+    // ✅ Load Notifications
+    async function loadNotifications() {
+      notificationsList.innerHTML = "";
+      const qSnap = await getDocs(collection(db, "notifications"));
+
+      if (qSnap.empty) {
+        notificationsList.innerHTML = "<li>No notifications.</li>";
+        return;
+      }
+
+      qSnap.forEach((d) => {
+        const n = d.data();
+        const li = document.createElement("li");
+        li.innerText = `${n.msg} (${new Date(n.date).toLocaleDateString()})`;
+        notificationsList.appendChild(li);
+      });
+    }
+
+    // ✅ Logout
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "index.html";
+    });
+  </script>
+</body>
+</html>

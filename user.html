@@ -1,0 +1,188 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>User Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f9f9f9;
+    }
+    header {
+      background: #222;
+      color: #fff;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .container {
+      padding: 1.5rem;
+    }
+    .card {
+      background: #fff;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    h2 {
+      margin-top: 0;
+    }
+    input, button {
+      padding: 8px;
+      margin: 5px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.5rem;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background: #f2f2f2;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>User Dashboard</h1>
+    <button id="logoutBtn">Logout</button>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>My Details</h2>
+      <p><strong>Name:</strong> <span id="userName">Loading...</span></p>
+      <p><strong>Email:</strong> <span id="userEmail">Loading...</span></p>
+    </section>
+
+    <section class="card">
+      <h2>Search Members</h2>
+      <input type="text" id="searchInput" placeholder="Enter member name or email" />
+      <button id="searchBtn">Search</button>
+      <table>
+        <thead>
+          <tr>
+            <th>Member Name</th>
+            <th>Email</th>
+            <th>Plan</th>
+          </tr>
+        </thead>
+        <tbody id="searchResults"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+
+  
+    const firebaseConfig = {
+      apiKey: "AIzaSyDFmNXtvDa3OGMVVHYj30PDIxBWgQWs6IQ",
+      authDomain: "gym-management-system-7d1d9.firebaseapp.com",
+      projectId: "gym-management-system-7d1d9",
+      storageBucket: "gym-management-system-7d1d9.appspot.com",
+      messagingSenderId: "843100718045",
+      appId: "1:843100718045:web:32232c78cc9dfbb07cec34",
+      measurementId: "G-CVBBX1DHZY"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const userName = document.getElementById("userName");
+    const userEmail = document.getElementById("userEmail");
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const searchResults = document.getElementById("searchResults");
+
+
+    let currentUser = null;
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        userEmail.innerText = user.email;
+
+        const membersRef = collection(db, "members");
+        const q = query(membersRef, where("email", "==", user.email));
+        const qSnap = await getDocs(q);
+
+        if (!qSnap.empty) {
+          qSnap.forEach(doc => {
+            const data = doc.data();
+            userName.innerText = data.name || "Unknown";
+          });
+        } else {
+          userName.innerText = "Guest User";
+        }
+
+      } else {
+        window.location.href = "index.html";
+      }
+    });
+
+    
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "index.html";
+    });
+
+    
+    searchBtn.addEventListener("click", async () => {
+      const searchValue = searchInput.value.trim().toLowerCase();
+      searchResults.innerHTML = "";
+
+      if (searchValue === "") {
+        alert("Enter a search term!");
+        return;
+      }
+
+      const membersRef = collection(db, "members");
+      const allMembers = await getDocs(membersRef);
+
+      allMembers.forEach(doc => {
+        const m = doc.data();
+        if (
+          (m.name && m.name.toLowerCase().includes(searchValue)) ||
+          (m.email && m.email.toLowerCase().includes(searchValue))
+        ) {
+          const row = `
+            <tr>
+              <td>${m.name || "N/A"}</td>
+              <td>${m.email || "N/A"}</td>
+              <td>${m.plan || "N/A"}</td>
+            </tr>
+          `;
+          searchResults.innerHTML += row;
+        }
+      });
+
+      if (searchResults.innerHTML === "") {
+        searchResults.innerHTML = `<tr><td colspan="3">No results found</td></tr>`;
+      }
+    });
+  </script>
+</body>
+</html>
